@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚔️ Animation Forge</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080810;
+    --panel: #0d0d1a;
+    --border: #1e1e3a;
+    --gold: #c9a84c;
+    --crimson: #c0392b;
+    --ice: #5ee7ff;
+    --purple: #a855f7;
+    --green: #22d3a0;
+    --text: #e8e0d0;
+    --dim: #6b6580;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Starfield bg */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 10%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 50% 80%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(1px 1px at 10% 60%, rgba(255,255,255,0.35) 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 70%, rgba(255,255,255,0.25) 0%, transparent 100%),
+      radial-gradient(1px 1px at 35% 55%, rgba(200,200,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 65% 25%, rgba(200,200,255,0.4) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    text-align: center;
+    padding: 40px 20px 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  header h1 {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(1.8rem, 4vw, 3.2rem);
+    background: linear-gradient(135deg, var(--gold), #fff4d0, var(--gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none;
+    letter-spacing: 2px;
+    line-height: 1.2;
+  }
+
+  header p {
+    color: var(--dim);
+    font-size: 1rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-top: 8px;
+  }
+
+  .divider {
+    width: 200px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    margin: 16px auto;
+  }
+
+  /* BUTTON GRID */
+  .btn-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+    padding: 20px 30px;
+    position: relative;
+    z-index: 1;
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+
+  .anim-btn {
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 10px 20px;
+    border: 1px solid;
+    background: transparent;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+  }
+
+  .anim-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .anim-btn:hover::before { opacity: 0.15; }
+  .anim-btn:hover { transform: translateY(-2px); }
+  .anim-btn.active { transform: translateY(0); }
+
+  .btn-gold  { border-color: var(--gold);   color: var(--gold);   }
+  .btn-gold::before  { background: var(--gold); }
+  .btn-gold.active   { background: rgba(201,168,76,0.2); box-shadow: 0 0 20px rgba(201,168,76,0.4); }
+
+  .btn-red   { border-color: var(--crimson); color: var(--crimson);}
+  .btn-red::before   { background: var(--crimson); }
+  .btn-red.active    { background: rgba(192,57,43,0.2); box-shadow: 0 0 20px rgba(192,57,43,0.5); }
+
+  .btn-ice   { border-color: var(--ice);    color: var(--ice);    }
+  .btn-ice::before   { background: var(--ice); }
+  .btn-ice.active    { background: rgba(94,231,255,0.15); box-shadow: 0 0 20px rgba(94,231,255,0.4); }
+
+  .btn-purple{ border-color: var(--purple); color: var(--purple); }
+  .btn-purple::before{ background: var(--purple); }
+  .btn-purple.active { background: rgba(168,85,247,0.2); box-shadow: 0 0 20px rgba(168,85,247,0.4); }
+
+  .btn-green { border-color: var(--green);  color: var(--green);  }
+  .btn-green::before { background: var(--green); }
+  .btn-green.active  { background: rgba(34,211,160,0.15); box-shadow: 0 0 20px rgba(34,211,160,0.4); }
+
+  /* CANVAS STAGE */
+  .stage-wrapper {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    padding: 10px 20px 40px;
+  }
+
+  .stage {
+    position: relative;
+    width: 100%;
+    max-width: 860px;
+    aspect-ratio: 16/9;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    box-shadow: 0 0 60px rgba(0,0,0,0.8), inset 0 0 40px rgba(0,0,0,0.5);
+    overflow: hidden;
+  }
+
+  .stage::before, .stage::after {
+    content: '';
+    position: absolute;
+    width: 40px; height: 40px;
+    border-color: var(--gold);
+    border-style: solid;
+    z-index: 2;
+  }
+  .stage::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+  .stage::after  { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .anim-label {
+    position: absolute;
+    bottom: 14px;
+    left: 20px;
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 0.65rem;
+    letter-spacing: 3px;
+    color: var(--dim);
+    z-index: 3;
+    text-transform: uppercase;
+  }
+
+  /* Responsive */
+  @media(max-width:600px){
+    .anim-btn { font-size: 0.75rem; padding: 8px 14px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚔ Animation Forge</h1>
+  <div class="divider"></div>
+  <p>Choose your spectacle</p>
+</header>
+
+<div class="btn-grid">
+  <button class="anim-btn btn-gold active"   onclick="setAnim('swords')">⚔ Sword Clash</button>
+  <button class="anim-btn btn-red"            onclick="setAnim('fire')">🔥 Inferno</button>
+  <button class="anim-btn btn-ice"            onclick="setAnim('lightning')">⚡ Lightning Storm</button>
+  <button class="anim-btn btn-purple"         onclick="setAnim('vortex')">🌀 Particle Vortex</button>
+  <button class="anim-btn btn-green"          onclick="setAnim('dna')">🧬 DNA Helix</button>
+  <button class="anim-btn btn-gold"           onclick="setAnim('fireworks')">🎆 Fireworks</button>
+  <button class="anim-btn btn-red"            onclick="setAnim('matrix')">👾 Matrix Rain</button>
+  <button class="anim-btn btn-ice"            onclick="setAnim('galaxy')">🌌 Galaxy Spin</button>
+  <button class="anim-btn btn-purple"         onclick="setAnim('snake')">🐍 Neon Snake</button>
+  <button class="anim-btn btn-green"          onclick="setAnim('wave')">〰️ Sound Wave</button>
+</div>
+
+<div class="stage-wrapper">
+  <div class="stage">
+    <canvas id="c"></canvas>
+    <div class="anim-label" id="lbl">Sword Clash</div>
+  </div>
+</div>
+
+<script>
+// ─── Setup ─────────────────────────────────────────────────────────────────
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+let W, H, animId, currentAnim = 'swords';
+
+function resize(){
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width  = W = rect.width;
+  canvas.height = H = rect.height;
+}
+window.addEventListener('resize', () => { resize(); });
+resize();
+
+const labels = {
+  swords:'Sword Clash', fire:'Inferno', lightning:'Lightning Storm',
+  vortex:'Particle Vortex', dna:'DNA Helix', fireworks:'Fireworks',
+  matrix:'Matrix Rain', galaxy:'Galaxy Spin', snake:'Neon Snake', wave:'Sound Wave'
+};
+
+function setAnim(name){
+  document.querySelectorAll('.anim-btn').forEach(b=>b.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  document.getElementById('lbl').textContent = labels[name];
+  currentAnim = name;
+  cancelAnimationFrame(animId);
+  ctx.clearRect(0,0,W,H);
+  resetState();
+  loop();
+}
+
+// ─── Shared utils ──────────────────────────────────────────────────────────
+function rand(a,b){ return a + Math.random()*(b-a); }
+function lerp(a,b,t){ return a+(b-a)*t; }
+function hsl(h,s,l,a=1){ return `hsla(${h},${s}%,${l}%,${a})`; }
+
+let state = {};
+function resetState(){ state = {}; }
+
+// ─── MAIN LOOP ─────────────────────────────────────────────────────────────
+let t = 0;
+function loop(){
+  t += 0.016;
+  ctx.clearRect(0,0,W,H);
+  switch(currentAnim){
+    case 'swords':    drawSwords();    break;
+    case 'fire':      drawFire();      break;
+    case 'lightning': drawLightning(); break;
+    case 'vortex':    drawVortex();    break;
+    case 'dna':       drawDNA();       break;
+    case 'fireworks': drawFireworks(); break;
+    case 'matrix':    drawMatrix();    break;
+    case 'galaxy':    drawGalaxy();    break;
+    case 'snake':     drawSnake();     break;
+    case 'wave':      drawWave();      break;
+  }
+  animId = requestAnimationFrame(loop);
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// 1. SWORD CLASH
+// ══════════════════════════════════════════════════════════════════════════
+let swordPhase = 0, sparkles = [], clashFlash = 0;
+function resetSwords(){ swordPhase=0; sparkles=[]; clashFlash=0; }
+
+function drawSword(cx,cy,angle,color,glow,flip=false){
+  ctx.save();
+  ctx.translate(cx,cy);
+  ctx.rotate(angle);
+  if(flip) ctx.scale(-1,1);
+
+  // Glow
+  ctx.shadowColor = glow; ctx.shadowBlur = 30;
+
+  const bLen = H*0.32, bW=H*0.015;
+  // Blade
+  const bg = ctx.createLinearGradient(0,0,0,-bLen);
+  bg.addColorStop(0,  '#888');
+  bg.addColorStop(0.3, '#fff');
+  bg.addColorStop(0.7, color);
+  bg.addColorStop(1,  'transparent');
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.moveTo(-bW, 0);
+  ctx.lineTo( bW, 0);
+  ctx.lineTo(0, -bLen);
+  ctx.closePath();
+  ctx.fill();
+
+  // Edge shimmer
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(bW*0.3, -bLen*0.1);
+  ctx.lineTo(0, -bLen*0.9);
+  ctx.stroke();
+
+  // Guard
+  ctx.shadowBlur = 10;
+  ctx.fillStyle = '#c8a84c';
+  ctx.beginPath();
+  ctx.roundRect(-bW*4, -bW*0.5, bW*8, bW*1.5, 3);
+  ctx.fill();
+
+  // Handle
+  const hg = ctx.createLinearGradient(-bW*1.5,0,bW*1.5,0);
+  hg.addColorStop(0,'#4a3010'); hg.addColorStop(0.5,'#8a6030'); hg.addColorStop(1,'#4a3010');
+  ctx.fillStyle = hg;
+  ctx.fillRect(-bW*1.5, bW*0.5, bW*3, bLen*0.18);
+
+  // Pommel
+  ctx.fillStyle = '#c8a84c';
+  ctx.beginPath();
+  ctx.ellipse(0, bLen*0.2, bW*2.5, bW*2, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function spawnSparks(x,y,n=25){
+  for(let i=0;i<n;i++){
+    const spd = rand(2,10), ang = rand(0,Math.PI*2);
+    sparkles.push({
+      x,y,
+      vx: Math.cos(ang)*spd,
+      vy: Math.sin(ang)*spd - rand(2,6),
+      life:1, decay:rand(0.015,0.04),
+      size:rand(1,4),
+      hue:rand(30,60),
+      type: Math.random()<0.4?'star':'spark'
+    });
+  }
+}
+
+function drawSwords(){
+  if(!state.sp) { state.sp=0; state.sparks=[]; state.flash=0; state.dir=1; }
+  let {sp,sparks,flash,dir} = state;
+
+  // bg glow at center
+  const cx=W/2, cy=H*0.55;
+  const bgGrad = ctx.createRadialGradient(cx,cy,0,cx,cy,W*0.4);
+  bgGrad.addColorStop(0, `rgba(100,60,0,${0.08+Math.sin(sp*2)*0.04})`);
+  bgGrad.addColorStop(1,'transparent');
+  ctx.fillStyle=bgGrad; ctx.fillRect(0,0,W,H);
+
+  // Phase cycle: 0→swing in → 1 clash → 1→ hold → 1.5→swing out→2 reset
+  sp += 0.012 * dir;
+
+  const SWING=1, HOLD=1.4, BACK=2;
+
+  // Ease function for swing
+  const ease = x => x<0.5 ? 4*x*x*x : 1-Math.pow(-2*x+2,3)/2;
+
+  let angleL, angleR;
+  if(sp < SWING){
+    const p = ease(sp/SWING);
+    angleL = lerp(-Math.PI*0.75, -Math.PI*0.15, p);  // from top-left swinging right
+    angleR = lerp( Math.PI*0.75,  Math.PI*0.15, p);
+  } else if(sp < HOLD){
+    angleL = -Math.PI*0.15;
+    angleR =  Math.PI*0.15;
+    // Clash moment
+    if(sp < SWING+0.05){
+      for(let i=0;i<3;i++) spawnSparks(cx,cy-H*0.1,10);
+      state.flash=1;
+    }
+  } else {
+    const p = (sp-HOLD)/(BACK-HOLD);
+    angleL = lerp(-Math.PI*0.15, -Math.PI*0.75, p);
+    angleR = lerp( Math.PI*0.15,  Math.PI*0.75, p);
+    if(sp>=BACK){ sp=0; state.sp=0; }
+  }
+  state.sp=sp;
+
+  // Flash
+  if(state.flash>0){
+    state.flash = Math.max(0, state.flash-0.04);
+    ctx.save();
+    ctx.globalAlpha = state.flash*0.6;
+    const fg=ctx.createRadialGradient(cx,cy-H*0.1,0,cx,cy-H*0.1,W*0.3);
+    fg.addColorStop(0,'#fff9c0');fg.addColorStop(0.3,'#ffcc00');fg.addColorStop(1,'transparent');
+    ctx.fillStyle=fg; ctx.fillRect(0,0,W,H);
+    ctx.restore();
+  }
+
+  // Sword positions: tips meet in center
+  const bladeLen = H*0.32;
+  const lx = cx - bladeLen*Math.sin(Math.abs(angleL))*0.85;
+  const rx = cx + bladeLen*Math.sin(Math.abs(angleR))*0.85;
+
+  drawSword(lx, cy, angleL, '#5ee7ff', '#00aaff');
+  drawSword(rx, cy, angleR, '#ff6644', '#ff2200', true);
+
+  // Sparks
+  spawnSparks(cx, cy-H*0.1, Math.abs(sp-SWING)<0.06?2:0);
+
+  state.sparks = state.sparks||[];
+  if(!state.sparks) state.sparks=[];
+  // update & draw sparks
+  const alive=[];
+  for(const s of state.sparks){
+    s.x+=s.vx; s.y+=s.vy; s.vy+=0.18; s.life-=s.decay; s.vx*=0.98;
+    if(s.life<=0) continue;
+    alive.push(s);
+    ctx.save();
+    ctx.globalAlpha=s.life;
+    ctx.shadowColor=hsl(s.hue,100,70); ctx.shadowBlur=8;
+    ctx.fillStyle=hsl(s.hue,100,80);
+    if(s.type==='star'){
+      ctx.beginPath();
+      for(let i=0;i<5;i++){
+        const a=i*Math.PI*0.4-Math.PI/2;
+        const r=i%2===0?s.size*2:s.size;
+        i===0?ctx.moveTo(s.x+Math.cos(a)*r,s.y+Math.sin(a)*r):ctx.lineTo(s.x+Math.cos(a)*r,s.y+Math.sin(a)*r);
+      }
+      ctx.closePath(); ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.arc(s.x,s.y,s.size,0,Math.PI*2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  state.sparks=alive;
+
+  // Add new sparks at blade clash
+  if(Math.abs(sp-SWING)<0.08 && Math.random()<0.6)
+    spawnSparks(cx+rand(-10,10),cy-H*0.1+rand(-10,10),3);
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// 2. FIRE / INFERNO
+// ══════════════════════════════════════════════════════════════════════════
+function drawFire(){
+  if(!state.parts){
+    state.parts=[];
+    state.bg=0;
+  }
+  // Background
+  state.bg=(state.bg||0)+0.01;
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#000'); g.addColorStop(0.6,'#0a0000'); g.addColorStop(1,'#1a0500');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+
+  // Add embers
+  for(let i=0;i<8;i++){
+    state.parts.push({
+      x:rand(W*0.15,W*0.85),
+      y:H+10,
+      vx:rand(-1.5,1.5),
+      vy:rand(-4,-1.5),
+      size:rand(4,20),
+      life:1,
+      decay:rand(0.005,0.018),
+      hue:rand(5,45),
+      wobble:rand(0,Math.PI*2),
+      ws:rand(0.05,0.15)
+    });
+  }
+
+  const alive=[];
+  for(const p of state.parts){
+    p.x+=p.vx+Math.sin(p.wobble)*0.8; p.y+=p.vy;
+    p.vy*=0.995; p.life-=p.decay; p.wobble+=p.ws;
+    if(p.life<=0||p.y<-20) continue;
+    alive.push(p);
+    const s=p.size*p.life;
+    const hue=p.hue + (1-p.life)*20;
+    const grad=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,s);
+    grad.addColorStop(0,hsl(hue,100,90,p.life));
+    grad.addColorStop(0.4,hsl(hue,100,60,p.life*0.8));
+    grad.addColorStop(1,hsl(hue,80,30,0));
+    ctx.fillStyle=grad;
+    ctx.beginPath(); ctx.arc(p.x,p.y,s,0,Math.PI*2); ctx.fill();
+  }
+  state.parts=alive;
+
+  // Glow on ground
+  const gg=ctx.createLinearGradient(0,H*0.6,0,H);
+  gg.addColorStop(0,'transparent'); gg.addColorStop(1,'rgba(80,10,0,0.8)');
+  ctx.fillStyle=gg; ctx.fillRect(0,0,W,H);
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// 3. LIGHTNING STORM
+// ══════════════════════════════════════════════════════════════════════════
+function drawLightning(){
+  if(!state.init){
+    state.init=true; state.bolts=[]; state.timer=0; state.flash=0;
+  }
+  // Dim bg
+  ctx.fillStyle='rgba(0,5,20,0.35)'; ctx.fillRect(0,0,W,H);
+
+  state.timer++;
+  if(state.timer % 18===0){
+    const bx=rand(W*0.1,W*0.9);
+    state.bolts.push({x:bx,y:0,life:1,segs:makeLightning(bx,0,bx+rand(-80,80),H)});
+    state.flash=1;
+  }
+  if(state.flash>0){
+    state.flash=Math.max(0,state.flash-0.06);
+    ctx.save(); ctx.globalAlpha=state.flash*0.25;
+    ctx.fillStyle='#aaddff'; ctx.fillRect(0,0,W,H);
+    ctx.restore();
+  }
+  const alive=[];
+  for(const b of state.bolts){
+    b.life-=0.04;
+    if(b.life<=0) continue;
+    alive.push(b);
+    ctx.save();
+    ctx.globalAlpha=b.life;
+    ctx.shadowColor='#88ddff'; ctx.shadowBlur=20;
+    ctx.strokeStyle='#ccf0ff'; ctx.lineWidth=1.5;
+    ctx.beginPath();
+    for(let i=0;i<b.segs.length;i++){
+      i===0?ctx.moveTo(b.segs[i][0],b.segs[i][1]):ctx.lineTo(b.segs[i][0],b.segs[i][1]);
+    }
+    ctx.stroke();
+    // core bright
+    ctx.shadowBlur=40; ctx.strokeStyle='#ffffff'; ctx.lineWidth=0.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+  state.bolts=alive;
+
+  // Rain
+  if(!state.rain){
+    state.rain=[];
+    for(let i=0;i<120;i++) state.rain.push({x:rand(0,W),y:rand(0,H),vy:rand(8,16),vx:-2});
+  }
+  ctx.save();
+  ctx.strokeStyle='rgba(100,160,220,0.35)'; ctx.lineWidth=1;
+  for(const r of state.rain){
+    ctx.beginPath(); ctx.moveTo(r.x,r.y); ctx.lineTo(r.x+r.vx*3,r.y+r.vy*2); ctx.stroke();
+    r.x+=r.vx; r.y+=r.vy;
+    if(r.y>H){ r.y=-10; r.x=rand(0,W); }
+    if(r.x<0)  r.x=W;
+  }
+  ctx.restore();
+}
+
+function makeLightning(x1,y1,x2,y2,segs=12){
+  const pts=[[x1,y1]];
+  for(let i=1;i<segs;i++){
+    const f=i/segs;
+    const mx=lerp(x1,x2,f)+rand(-50,50);
+    const my=lerp(y1,y2,f);
+    pts.push([mx,my]);
+    if(Math.random()<0.3){
+      // Branch
+      const blen=rand(30,80);
+      const bang=rand(-1,1);
+      pts.push([mx+Math.sin(bang)*blen,my+Math.cos(bang)*blen*0.5]);
+      pts.push([mx,my]);
+    }
+  }
+  pts.push([x2,y2]);
+  return pts;
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// 4. PARTICLE VORTEX
+// ══════════════════════════════════════════════════════════════════════════
+function drawVortex(){
+  if(!state.ps){
+    state.ps=[];
+    for(let i=0;i<280;i++) state.ps.push(newVParticle());
+  }
+  ctx.fillStyle='rgba(0,0,8,0.18)'; ctx.fillRect(0,0,W,H);
+  const cx=W/2,cy=H/2;
+  state.ps.forEach(p=>{
+    const dx=cx-p.x, dy=cy-p.y;
+    const dist=Math.sqrt(dx*dx+dy*dy)||1;
+    const force=300/dist;
+    p.vx+=(dx/dist)*0.2 - (-dy/dist)*1.5;
+    p.vy+=(dy/dist)*0.2 - (dx/dist)*1.5;
+    p.vx*=0.97; p.vy*=0.97;
+    p.x+=p.vx; p.y+=p.vy;
+    p.angle+=0.02; p.life-=0.003;
+    if(p.life<=0||dist<3) Object.assign(p,newVParticle());
+
+    const s=p.size*p.life;
+    ctx.save();
+    ctx.globalAlpha=p.life*0.85;
+    ctx.shadowColor=hsl(p.hue,100,70); ctx.shadowBlur=6;
+    ctx.fillStyle=hsl(p.hue,90,65);
+    ctx.beginPath(); ctx.arc(p.x,p.y,s,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+    p.hue+=0.5;
+  });
+
+  // Center burst
+  ctx.save();
+  const cg=ctx.createRadialGradient(cx,cy,0,cx,cy,60);
+  cg.addColorStop(0,'rgba(180,120,255,0.5)');
+  cg.addColorStop(1,'transparent');
+  ctx.fillStyle=cg; ctx.beginPath(); ctx.arc(cx,cy,60,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+function newVParticle(){
+  const ang=rand(0,Math.PI*2), dist=rand(60,Math.min(W,H)*0.45);
+  const cx=W/2,cy=H/2;
+  return { x:cx+Math.cos(ang)*dist, y:cy+Math.sin(ang)*dist,
+           vx:rand(-2,2), vy:rand(-2,2), size:rand(1.5,4),
+           hue:rand(240,320), life:rand(0.5,1), angle:ang };
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// 5. DNA HELIX
+// ══════════════════════════════════════════════════════════════════════════
+function drawDNA(){
+  ctx.fillStyle='rgba(0,5,15,0.4)'; ctx.fillRect(0,0,W,H);
+  const cx=W/2;
+  const pairs=24, step=H/pairs, amp=W*0.28, speed=t*0.9;
+  const colors=[['#ff4488','#ff88cc'],['#44aaff','#88ccff'],['#44ff88','#88ffcc'],['#ffaa44','#ffcc88']];
+
+  for(let i=0;i<pairs;i++){
+    const y=i*step-((speed*40)%step)+step*0.5;
+    const phase = i*(Math.PI*2/pairs);
+    const wave  = Math.sin(speed+phase);
+    const wave2 = Math.sin(speed+phase+Math.PI);
+    const x1=cx+wave*amp, x2=cx+wave2*amp;
+    const col=colors[i%colors.length];
+
+    // Cross-rung
+    const alpha=0.15+0.1*Math.abs(wave);
+    ctx.strokeStyle=`rgba(180,180,180,${alpha})`;
+    ctx.lineWidth=1.5;
+    ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(x1,y); ctx.lineTo(x2,y); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Left node
+    ctx.save();
+    ctx.shadowColor=col[0]; ctx.shadowBlur=18;
+    const ng1=ctx.createRadialGradient(x1,y,0,x1,y,9);
+    ng1.addColorStop(0,'#fff'); ng1.addColorStop(0.4,col[0]); ng1.addColorStop(1,'transparent');
+    ctx.fillStyle=ng1; ctx.beginPath(); ctx.arc(x1,y,9,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+
+    // Right node
+    ctx.save();
+    ctx.shadowColor=col[1]; ctx.shadowBlur=18;
+    const ng2=ctx.createRadialGradient(x2,y,0,x2,y,9);
+    ng2.addColorStop(0,'#fff'); ng2.addColorStop(0.4,col[1]); ng2.addColorStop(1,'transparent');
+    ctx.fillStyle=ng2; ctx.beginPath(); ctx.arc(x2,y,9,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+
+  // Backbone curves
+  ctx.save();
+  ctx.lineWidth=3; ctx.shadowBlur=12;
+  ['#5ee7ff','#ff55aa'].forEach((c,ci)=>{
+    ctx.strokeStyle=c; ctx.shadowColor=c;
+    ctx.beginPath();
+    for(let y=0;y<H+step;y+=4){
+      const phase=(y/H)*Math.PI*pairs*2;
+      const x=cx+(ci===0?1:-1)*Math.sin(speed+phase/pairs)*amp;
+      y===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// 6. FIREWORKS
+// ══════════════════════════════════════════════════════════════════════════
+function drawFireworks(){
+  if(!state.rockets){ state.rockets=[]; state.pops=[]; state.timer=0; }
+  ctx.fillStyle='rgba(0,0,4,0.25)'; ctx.fillRect(0,0,W,H);
+  state.timer++;
+  if(state.timer%55===0) launchRocket();
+
+  // Rockets
+  const rAlive=[];
+  for(const r of state.rockets){
+    r.x+=r.vx; r.y+=r.vy; r.vy+=0.08; r.life-=0.02;
+    // Trail
+    ctx.save();
+    ctx.globalAlpha=r.life*0.7;
+    ctx.shadowColor='#fff'; ctx.shadowBlur=8;
+    ctx.fillStyle='#fffde0';
+    ctx.beginPath(); ctx.arc(r.x,r.y,2.5,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+    if(r.vy>=-0.5||r.life<=0){
+      explode(r.x,r.y,r.hue);
+    } else rAlive.push(r);
+  }
+  state.rockets=rAlive;
+
+  // Pops
+  const pAlive=[];
+  for(const p of state.pops){
+    p.x+=p.vx; p.y+=p.vy; p.vy+=0.04; p.vx*=0.97; p.vy*=0.97; p.life-=p.decay;
+    if(p.life<=0) continue;
+    pAlive.push(p);
+    ctx.save();
+    ctx.globalAlpha=p.life;
+    ctx.shadowColor=hsl(p.hue,100,70); ctx.shadowBlur=10;
+    ctx.fillStyle=hsl(p.hue,100,75);
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.size*p.life,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+  state.pops=pAlive;
+}
+function launchRocket(){
+  state.rockets.push({
+    x:rand(W*0.15,W*0.85), y:H,
+    vx:rand(-1.5,1.5), vy:rand(-12,-7),
+    life:1, hue:rand(0,360)
+  });
+}
+function explode(x,y,hue){
+  const n=rand(40,80);
+  for(let i=0;i<n;i++){
+    const ang=rand(0,Math.PI*2), spd=rand(1.5,6);
+    state.pops.push({
+      x,y, vx:Math.cos(ang)*spd, vy:Math.sin(ang)*spd,
+      size:rand(2,5), life:1, decay:rand(0.012,0.025),
+      hue:hue+rand(-20,20)
+    });
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// 7. MATRIX RAIN
+// ══════════════════════════════════════════════════════════════════════════
+const CHARS='アイウエオカキクケコサシスセソタチツテトナニヌネノABCDEF0123456789ΩΨΦΛ';
+function drawMatrix(){
+  if(!state.cols){
+    const cw=18;
+    const ncols=Math.floor(W/cw);
+    state.cols=Array.from({length:ncols},(_,i)=>({
+      x:i*cw+cw/2, y:rand(-H,0), speed:rand(4,12),
+      len:Math.floor(rand(6,22)), chars:[]
+    }));
+    state.cw=cw;
+  }
+  ctx.fillStyle='rgba(0,8,0,0.22)'; ctx.fillRect(0,0,W,H);
+  ctx.font=`bold ${state.cw-2}px monospace`;
+
+  for(const col of state.cols){
+    for(let i=0;i<col.len;i++){
+      const cy=col.y - i*state.cw;
+      if(cy<-state.cw||cy>H+state.cw) continue;
+      const alpha=Math.max(0,(col.len-i)/col.len);
+      if(i===0){
+        ctx.fillStyle=`rgba(200,255,200,${alpha})`;
+        ctx.shadowColor='#aaffaa'; ctx.shadowBlur=12;
+      } else {
+        ctx.fillStyle=`rgba(0,${Math.floor(140*alpha+60)},0,${alpha})`;
+        ctx.shadowColor='transparent'; ctx.shadowBlur=0;
+      }
+      const ch=CHARS[Math.floor(rand(0,CHARS.length))];
+      ctx.fillText(ch, col.x-7, cy);
+    }
+    col.y+=col.speed;
+    if(col.y-col.len*state.cw>H){
+      col.y=rand(-state.cw*5,0);
+      col.speed=rand(4,12);
+      col.len=Math.floor(rand(6,22));
+    }
+  }
+  ctx.shadowBlur=0;
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// 8. GALAXY SPIN
+// ══════════════════════════════════════════════════════════════════════════
+function drawGalaxy(){
+  if(!state.stars){
+    state.stars=[];
+    const arms=5;
+    for(let i=0;i<500;i++){
+      const arm=Math.floor(rand(0,arms));
+      const dist=rand(8,Math.min(W,H)*0.42);
+      const spread=rand(-0.3,0.3);
+      const baseAngle=(arm/arms)*Math.PI*2 + dist*0.012 + spread;
+      state.stars.push({
+        dist, angle:baseAngle,
+        speed:0.0008+0.0003*Math.random()/Math.max(dist,1)*30,
+        hue:arm*72+rand(-20,20),
+        size:rand(0.5,2.5), bright:rand(0.4,1)
+      });
+    }
+  }
+  ctx.fillStyle='rgba(0,0,10,0.22)'; ctx.fillRect(0,0,W,H);
+  const cx=W/2,cy=H/2;
+
+  for(const s of state.stars){
+    s.angle+=s.speed;
+    const x=cx+Math.cos(s.angle)*s.dist;
+    const y=cy+Math.sin(s.angle)*s.dist*0.45;
+    const depth=(s.dist/Math.min(W,H)*0.42);
+    ctx.save();
+    ctx.globalAlpha=s.bright*(0.4+0.6*(1-depth));
+    ctx.shadowColor=hsl(s.hue,80,70); ctx.shadowBlur=6;
+    ctx.fillStyle=hsl(s.hue,70,80);
+    ctx.beginPath(); ctx.arc(x,y,s.size*(1-depth*0.5),0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+
+  // Nucleus
+  ctx.save();
+  const ng=ctx.createRadialGradient(cx,cy,0,cx,cy,30);
+  ng.addColorStop(0,'rgba(255,240,200,0.9)');
+  ng.addColorStop(0.4,'rgba(200,150,50,0.5)');
+  ng.addColorStop(1,'transparent');
+  ctx.fillStyle=ng; ctx.beginPath(); ctx.arc(cx,cy,30,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// 9. NEON SNAKE
+// ══════════════════════════════════════════════════════════════════════════
+function drawSnake(){
+  if(!state.snakes){
+    state.snakes=[];
+    const n=5;
+    const hues=[300,180,60,120,240];
+    for(let i=0;i<n;i++){
+      const pts=[];
+      const len=60;
+      for(let j=0;j<len;j++) pts.push({x:W/2,y:H/2});
+      state.snakes.push({
+        pts, hue:hues[i], angle:rand(0,Math.PI*2),
+        speed:rand(2.5,4.5), turn:rand(0.03,0.07),
+        turnDir:Math.random()<0.5?1:-1, turnTimer:0, turnMax:rand(30,90)
+      });
+    }
+  }
+  ctx.fillStyle='rgba(0,0,8,0.3)'; ctx.fillRect(0,0,W,H);
+  for(const sn of state.snakes){
+    // Move head
+    sn.turnTimer++;
+    if(sn.turnTimer>sn.turnMax){
+      sn.turnDir=Math.random()<0.5?1:-1;
+      sn.turnMax=rand(30,90);
+      sn.turnTimer=0;
+    }
+    sn.angle+=sn.turn*sn.turnDir;
+    const head=sn.pts[sn.pts.length-1];
+    let nx=head.x+Math.cos(sn.angle)*sn.speed;
+    let ny=head.y+Math.sin(sn.angle)*sn.speed;
+    // Bounce
+    if(nx<20||nx>W-20){ sn.angle=Math.PI-sn.angle; nx=Math.max(20,Math.min(W-20,nx)); }
+    if(ny<20||ny>H-20){ sn.angle=-sn.angle; ny=Math.max(20,Math.min(H-20,ny)); }
+    sn.pts.shift();
+    sn.pts.push({x:nx,y:ny});
+
+    // Draw
+    ctx.save();
+    ctx.lineCap='round';
+    for(let i=1;i<sn.pts.length;i++){
+      const f=i/sn.pts.length;
+      ctx.globalAlpha=f*0.9;
+      ctx.shadowColor=hsl(sn.hue,100,65); ctx.shadowBlur=12*f;
+      ctx.strokeStyle=hsl(sn.hue+(1-f)*40,100,60+f*20);
+      ctx.lineWidth=f*6;
+      ctx.beginPath();
+      ctx.moveTo(sn.pts[i-1].x,sn.pts[i-1].y);
+      ctx.lineTo(sn.pts[i].x,sn.pts[i].y);
+      ctx.stroke();
+    }
+    // Head glow
+    ctx.globalAlpha=1;
+    ctx.shadowBlur=25;
+    ctx.fillStyle=hsl(sn.hue,100,90);
+    ctx.beginPath(); ctx.arc(nx,ny,5,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+    sn.hue=(sn.hue+0.3)%360;
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// 10. SOUND WAVE
+// ══════════════════════════════════════════════════════════════════════════
+function drawWave(){
+  ctx.fillStyle='rgba(0,2,12,0.35)'; ctx.fillRect(0,0,W,H);
+  const cx=W/2,cy=H/2;
+  const waves=[
+    {amp:H*0.18,freq:2,speed:1.8,color:'#5ee7ff',lw:2.5},
+    {amp:H*0.12,freq:4,speed:2.5,color:'#a855f7',lw:2},
+    {amp:H*0.08,freq:7,speed:3.5,color:'#22d3a0',lw:1.5},
+    {amp:H*0.05,freq:11,speed:-2,color:'#ff6644',lw:1},
+  ];
+
+  for(const w of waves){
+    ctx.save();
+    ctx.strokeStyle=w.color;
+    ctx.lineWidth=w.lw;
+    ctx.shadowColor=w.color; ctx.shadowBlur=14;
+    ctx.globalAlpha=0.85;
+    ctx.beginPath();
+    for(let x=0;x<=W;x+=2){
+      const prog=(x-0)/W;
+      const envelope=Math.sin(prog*Math.PI);
+      const y=cy+Math.sin(prog*Math.PI*2*w.freq+t*w.speed)*w.amp*envelope;
+      x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Center spectrum bars
+  const bars=60;
+  const bw=(W*0.7)/bars;
+  for(let i=0;i<bars;i++){
+    const f=i/bars;
+    const h2=Math.abs(Math.sin(f*Math.PI*4+t*2.5))*H*0.22+4;
+    const hue=200+f*160;
+    ctx.save();
+    ctx.globalAlpha=0.35;
+    ctx.fillStyle=hsl(hue,90,65);
+    ctx.shadowColor=hsl(hue,100,70); ctx.shadowBlur=8;
+    ctx.fillRect(W*0.15+i*bw, cy-h2, bw-1, h2*2);
+    ctx.restore();
+  }
+
+  // Oscilloscope circle
+  ctx.save();
+  ctx.strokeStyle='rgba(94,231,255,0.25)';
+  ctx.lineWidth=1;
+  ctx.setLineDash([4,8]);
+  ctx.beginPath(); ctx.arc(cx,cy,H*0.3,0,Math.PI*2); ctx.stroke();
+  ctx.restore();
+}
+
+// ─── Start ─────────────────────────────────────────────────────────────────
+loop();
+</script>
+</body>
+</html>
